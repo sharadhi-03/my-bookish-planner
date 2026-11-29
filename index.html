@@ -111,20 +111,24 @@ ul.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:
 @media(prefers-reduced-motion:no-preference){.card,.tick{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f1f1c">
+<link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <div id="root"></div><div id="modal"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
 /* ====== PASTE YOUR SUPABASE DETAILS HERE ====== */
-const SB_URL='https://fxjziidjsjjsuoatumvw.supabase.co',SB_KEY='sb_publishable_mmC_sboNyqWGsELsMP3oKg_Rjf9YZ8c';
+const SB_URL='https://fxjziidjsjjsuoatumvw.supabase.co',SB_KEY='YOUR_SUPABASE_ANON_KEY';
 /* =============================================== */
-const cloud=!SB_URL.startsWith('YOUR')&&!!window.supabase;
-const sb=cloud?supabase.createClient(SB_URL,SB_KEY):null;
+const cloud=!SB_URL.startsWith('YOUR')&&!SB_KEY.startsWith('YOUR');
+const sb=cloud&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
 let sess=null,authMode='in',loading=false,stimer;
 let S={user:null,theme:'light',notes:[],tasks:{}};
 try{const r=localStorage.getItem('nb1');if(r&&!cloud)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=()=>{try{if(!cloud)localStorage.setItem('nb1',JSON.stringify(S))}catch(e){toast('Storage is full. Try a smaller background image.')}if(cloud&&sess)cloudSave()};
+const lk=()=>'nbc_'+sess.user.id,dkey=()=>'nbd_'+sess.user.id,DEF=()=>({user:null,theme:'light',notes:[],tasks:{},ui:{}});let warned=false;
+const save=()=>{try{if(!cloud)localStorage.setItem('nb1',JSON.stringify(S));else if(sess){localStorage.setItem(lk(),JSON.stringify(S));localStorage.setItem(dkey(),'1')}}catch(e){toast('Storage is full. Try a smaller background image.')}if(cloud&&sess)cloudSave()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmt=k=>new Date(k+'T00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
@@ -255,13 +259,28 @@ function openProfile(){
 function saveProfile(){const n=$('#pn').value.trim();if(!n)return toast('Name can’t be empty');S.user.name=n;S.user.dob=$('#pd').value;S.user.email=$('#pe').value.trim();save();render();openSet();toast('Profile saved')}
 const closeSet=()=>$('#modal').style.display='none';
 $('#modal').onclick=e=>{if(e.target.id=='modal')closeSet()};
-function logout(){if(cloud){closeSet();sb.auth.signOut();return}const b=$('#lo');if(b.dataset.s!='1'){b.dataset.s='1';b.textContent='Tap again: this clears all notes and tasks';return}S={user:null,theme:S.theme,notes:[],tasks:{}};save();closeSet();editing=null;view='notes';render()}
+function logout(){if(cloud){closeSet();localStorage.removeItem('nb_last');if(sess&&sess.offline){sess=null;S=Object.assign(DEF(),{theme:S.theme});render()}else if(sb)sb.auth.signOut();return}const b=$('#lo');if(b.dataset.s!='1'){b.dataset.s='1';b.textContent='Tap again: this clears all notes and tasks';return}S={user:null,theme:S.theme,notes:[],tasks:{}};save();closeSet();editing=null;view='notes';render()}
 /* ---- cloud: login + sync ---- */
-function cloudSave(){clearTimeout(stimer);stimer=setTimeout(async()=>{const {error}=await sb.from('app_data').upsert({user_id:sess.user.id,data:S,updated_at:new Date().toISOString()});if(error)toast('Could not sync: '+error.message)},800)}
-async function loadCloud(){loading=true;render();const {data,error}=await sb.from('app_data').select('data').eq('user_id',sess.user.id).maybeSingle();if(error)toast('Could not load: '+error.message);S=Object.assign({user:null,theme:'light',notes:[],tasks:{},ui:{}},data&&data.data?data.data:{});loading=false;view='notes';editing=null;render()}
+function cloudSave(){clearTimeout(stimer);if(!sb||sess.offline||!navigator.onLine)return;stimer=setTimeout(async()=>{try{const {error}=await sb.from('app_data').upsert({user_id:sess.user.id,data:S,updated_at:new Date().toISOString()});if(error)throw error;localStorage.removeItem(dkey());warned=false}catch(e){if(!warned){warned=true;toast('Offline: saved on this device, will sync later')}}},800)}
+async function loadCloud(){
+ if(!sess.offline)localStorage.setItem('nb_last',JSON.stringify({id:sess.user.id,email:sess.user.email}));
+ const raw=localStorage.getItem(lk()),dirty=localStorage.getItem(dkey());
+ if(raw){try{S=Object.assign(DEF(),JSON.parse(raw));loading=false;view='notes';editing=null;render()}catch(e){}}else{loading=true;render()}
+ if(!sb||sess.offline||!navigator.onLine){if(!raw)S=DEF();loading=false;render();return}
+ try{
+  if(dirty&&raw){cloudSave();return}
+  const {data,error}=await sb.from('app_data').select('data').eq('user_id',sess.user.id).maybeSingle();
+  if(error)throw error;
+  S=Object.assign(DEF(),data&&data.data?data.data:{});localStorage.setItem(lk(),JSON.stringify(S));
+ }catch(e){toast('Offline: showing the copy saved on this device')}
+ loading=false;view='notes';editing=null;render()}
 function authPage(){const up=authMode=='up';$('#root').innerHTML=`<div class="wel"><h1>${up?'Create account':'Welcome back'}</h1><p class="muted">${up?'Sign up to keep your planner on every device.':'Log in to open your planner.'}</p><label for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label for="ap">Password <small>(6+ characters)</small></label><input id="ap" type="password" autocomplete="${up?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doAuth()"><button class="btn pri" onclick="doAuth()">${up?'Sign up':'Log in'}</button><button class="btn" style="margin-top:8px;border:0" onclick="authMode='${up?'in':'up'}';render()">${up?'I already have an account':'Create a new account'}</button></div>`}
-async function doAuth(){const email=$('#ae').value.trim(),password=$('#ap').value;if(!email||password.length<6)return toast('Enter your email and a password of 6+ characters');const up=authMode=='up';const {data,error}=up?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}}):await sb.auth.signInWithPassword({email,password});if(error)return toast(error.message);if(up&&!data.session){authMode='in';render();toast('Check your email to confirm, then log in')}}
-if(cloud)sb.auth.onAuthStateChange((ev,ns)=>{const same=sess&&ns&&sess.user.id==ns.user.id;sess=ns;if(!ns){S={user:null,theme:S.theme,notes:[],tasks:{},ui:{}};render()}else if(!same)setTimeout(loadCloud,0)});
+async function doAuth(){if(!sb)return toast('Connect to the internet once to log in');const email=$('#ae').value.trim(),password=$('#ap').value;if(!email||password.length<6)return toast('Enter your email and a password of 6+ characters');const up=authMode=='up';const {data,error}=up?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}}):await sb.auth.signInWithPassword({email,password});if(error)return toast(error.message);if(up&&!data.session){authMode='in';render();toast('Check your email to confirm, then log in')}}
+if(cloud&&sb)sb.auth.onAuthStateChange((ev,ns)=>{if(!ns){if(sess&&sess.offline)return;sess=null;S=Object.assign(DEF(),{theme:S.theme});render();return}const same=sess&&!sess.offline&&sess.user.id==ns.user.id;sess=ns;if(!same)setTimeout(loadCloud,0)});
+/* ---- offline + install ---- */
+if(cloud&&!navigator.onLine){try{const l=JSON.parse(localStorage.getItem('nb_last')||'null');if(l){sess={user:l,offline:true};setTimeout(loadCloud,0)}}catch(e){}}
+addEventListener('online',async()=>{if(!cloud||!sb||!sess)return;if(sess.offline){const {data}=await sb.auth.getSession();if(data.session){sess=data.session;if(localStorage.getItem(dkey()))cloudSave();else loadCloud()}else{sess=null;render();toast('Back online. Log in again to sync.')}}else if(localStorage.getItem(dkey()))cloudSave()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 render();
 </script>
 </body>
