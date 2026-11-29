@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Bookish Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Lora:wght@400;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ec;--card:#fffefa;--ink:#1f1f1c;--mute:#77746b;--line:#d9d4c7;--ok:#2f7d4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme=black]{--bg:#0e0e0e;--card:#1a1a1a;--ink:#eeeeea;--mute:#9a9a94;--line:#333;--ok:#5fcf8b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Nunito',system-ui,sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.brand{font:700 28px 'Caveat',cursive;flex:1}
+nav{display:flex;gap:4px}
+.tab{background:none;border:0;padding:6px 14px;border-radius:20px;color:var(--mute)}
+.tab.on{background:var(--ink);color:var(--bg)}
+.gear{background:none;border:1px solid var(--line);width:38px;height:38px;border-radius:50%;font-size:18px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+h1.hi{font:700 40px 'Caveat',cursive;margin:0 0 14px}
+.empty{min-height:65vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--mute)}
+.bigplus{width:200px;height:250px;border:2px dashed var(--mute);border-radius:6px;background:var(--card);display:flex;align-items:center;justify-content:center;background-image:repeating-linear-gradient(transparent 0 27px,var(--line) 27px 28px);box-shadow:6px 6px 0 var(--line)}
+.bigplus span{font:500 90px/1 'Caveat',cursive;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.card{height:200px;border:1px solid var(--line);border-radius:6px;padding:12px;text-align:left;position:relative;overflow:hidden;background:var(--card)}
+.card.add{display:flex;align-items:center;justify-content:center;font:500 64px 'Caveat',cursive;border:2px dashed var(--mute)}
+.card b{display:block;font-weight:700;margin-bottom:4px}
+.card p{margin:0;font-size:14px;opacity:.75;white-space:pre-wrap;overflow:hidden;max-height:130px}
+.card .del{position:absolute;right:6px;top:6px;border:0;background:#0002;border-radius:50%;width:24px;height:24px;line-height:1;color:inherit}
+.btn,.chip,.row button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.danger{color:#c0392b}
+/* welcome */
+.wel{max-width:420px;margin:8vh auto;padding:28px;background:var(--card);border:1px solid var(--line);border-radius:6px;background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+.wel h1{font:700 52px/1 'Caveat',cursive;margin:0 0 6px}
+.wel label{display:block;margin:14px 0 4px;font-weight:700}
+.wel small{font-weight:400;color:var(--mute)}
+.wel input,.add input,.ed input.f,.set input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.wel .btn{width:100%;margin-top:20px;padding:11px}
+/* editor */
+.ed{display:flex;gap:16px;max-width:1100px;margin:0 auto;padding:16px;flex-wrap:wrap}
+.side{width:240px;flex:none;display:flex;flex-direction:column;gap:6px}
+.side h3{margin:12px 0 2px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+input.cp{width:34px;height:34px;padding:0;border:2px solid var(--line);border-radius:50%;background:none;cursor:pointer;overflow:hidden}
+.chips{align-items:center}
+.stage{flex:1;min-width:280px;overflow-x:auto}
+.page{border:1px solid var(--line);border-radius:4px;box-shadow:6px 6px 0 var(--line);background-size:cover;background-position:center;display:flex;flex-direction:column;max-width:100%}
+.ttl{border:0;background:none;font:700 26px 'Caveat',cursive;padding:10px 16px 4px;width:100%;color:inherit}
+.txt{flex:1;border:0;resize:none;width:100%;padding:0 16px;line-height:32px;background-attachment:local;color:inherit}
+.ttl:focus-visible,.txt:focus-visible{outline:none}
+/* tasks */
+.tw{display:grid;grid-template-columns:300px 1fr;gap:24px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;align-self:start}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}
+.ch button{background:none;border:0;font-size:20px;padding:0 8px}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cg i{font-style:normal;font-size:12px;color:var(--mute)}
+.cg button{aspect-ratio:1;border:0;background:none;border-radius:50%;position:relative}
+.cg button.today{border:1px solid var(--mute)}
+.cg button.sel{background:var(--ink);color:var(--bg)}
+.cg button.has::after{content:"";position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
+.tw h2{font:700 32px 'Caveat',cursive;margin:0 0 10px}
+.add{display:flex;gap:8px;margin-bottom:12px}
+.add input[type=time]{width:120px}
+ul.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.task{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.tick{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:6px;background:none;color:var(--ok);font-weight:700;font-size:18px;line-height:1;padding:0}
+.done .tick{border-color:var(--ok)}
+.done .tt{text-decoration:line-through;color:var(--mute)}
+.tb{flex:1;min-width:0}
+.tt small{color:var(--mute);margin-left:6px}
+.np{margin:4px 0 0;color:var(--mute);font-size:14px;white-space:pre-wrap}
+.tb textarea{width:100%;margin-top:6px;min-height:70px;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg)}
+.pl,.x{flex:none;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:none;line-height:1;padding:0}
+.x{border:0;color:var(--mute)}
+.sumc{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.sumc h3{margin:0 0 8px;font:700 24px 'Caveat',cursive}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.bar div{height:100%;background:var(--ok)}
+.sd h4{margin:12px 0 4px;display:flex;justify-content:space-between;font-size:15px}
+.sd h4 span{color:var(--mute);font-weight:400}
+.sd p{margin:2px 0;display:flex;gap:8px;align-items:center}
+.mk{width:18px;height:18px;border:2px solid var(--mute);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.mk.y{border-color:var(--ok);color:var(--ok);font-weight:700}
+.seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.muted{color:var(--mute)}
+:root{--bad:#c0392b}:root[data-theme=black]{--bad:#ff7b6b}
+.gp{padding:10px 0;border-top:1px solid var(--line)}
+.gh{font-size:17px}
+.gh b.g{color:var(--ok)}.gh b.r{color:var(--bad)}
+.cnt{font-weight:700}
+.dc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dy{padding:2px 10px;border-radius:14px;font-size:14px;border:1px solid}
+.dy.g{color:var(--ok);background:#2f7d4f22}
+.dy.r{color:var(--bad);background:#c0392b22}
+#modal{position:fixed;inset:0;background:#0007;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+.set{max-height:90vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px}
+.set h2{font:700 32px 'Caveat',cursive;margin:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:30;display:none}
+@media(max-width:720px){.tw{grid-template-columns:1fr}.side{width:100%}.brand{font-size:22px}.tab{padding:6px 9px}}
+@media(prefers-reduced-motion:no-preference){.card,.tick{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div id="root"></div><div id="modal"></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+/* ====== PASTE YOUR SUPABASE DETAILS HERE ====== */
+const SB_URL='YOUR_SUPABASE_URL',SB_KEY='YOUR_SUPABASE_ANON_KEY';
+/* =============================================== */
+const cloud=!SB_URL.startsWith('YOUR')&&!!window.supabase;
+const sb=cloud?supabase.createClient(SB_URL,SB_KEY):null;
+let sess=null,authMode='in',loading=false,stimer;
+let S={user:null,theme:'light',notes:[],tasks:{}};
+try{const r=localStorage.getItem('nb1');if(r&&!cloud)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{if(!cloud)localStorage.setItem('nb1',JSON.stringify(S))}catch(e){toast('Storage is full. Try a smaller background image.')}if(cloud&&sess)cloudSave()};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=k=>new Date(k+'T00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const uid=()=>Math.random().toString(36).slice(2,9);
+let view='notes',sel=dk(new Date()),cal=new Date(),range='day',editing=null,opened={},tm;
+const SZ={small:['Small',260,300],medium:['Medium',380,420],long:['Long',320,640],large:['Large',600,480],notebook:['Notebook',700,720]};
+const LNS={ruled:['Ruled','repeating-linear-gradient(transparent 0 31px,var(--ln) 31px 32px)'],unruled:['Unruled','none'],boxes:['Boxes','repeating-linear-gradient(transparent 0 31px,var(--ln) 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,var(--ln) 31px 32px)'],double:['Double line','repeating-linear-gradient(transparent 0 26px,var(--ln) 26px 27px,transparent 27px 31px,var(--ln) 31px 32px)']};
+const P=[{n:'Cream',c:'#fbf7ea',i:'#1f1f1c',l:'#0003'},{n:'White',c:'#ffffff',i:'#1f1f1c',l:'#0003'},{n:'Blush',c:'#fde8e4',i:'#1f1f1c',l:'#0003'},{n:'Mint',c:'#e3f3e6',i:'#1f1f1c',l:'#0003'},{n:'Sky',c:'#e2eef9',i:'#1f1f1c',l:'#0003'},{n:'Black',c:'#191919',i:'#eeeeea',l:'#fff3'}];
+const FO=[['Handwriting',"'Caveat',cursive",24],['Serif',"'Lora',serif",18],['Clean',"'Nunito',sans-serif",18],['Typewriter',"'Courier New',monospace",17]];
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tm);tm=setTimeout(()=>t.style.display='none',2600)}
+function render(){
+ document.documentElement.dataset.theme=S.theme;applyUI();
+ if(cloud&&!sess)return authPage();
+ if(cloud&&loading)return $('#root').innerHTML='<p class="muted" style="padding:40px;text-align:center">Loading your planner…</p>';
+ if(!S.user)return welcome();
+ if(editing)return editor();
+ $('#root').innerHTML=`<header class="top"><div class="brand">My Bookish Planner</div><nav>${['notes','tasks','summary'].map(v=>`<button class="tab ${view==v?'on':''}" onclick="go('${v}')">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</nav><button class="gear" aria-label="Settings" onclick="openSet()">⚙</button></header><main>${view=='notes'?notesV():view=='tasks'?tasksV():summaryV()}</main>`;
+}
+function go(v){view=v;editing=null;render()}
+/* welcome */
+let wname=null;
+function welcome(){return wname?welcome2():welcome1()}
+function welcome1(){
+ $('#root').innerHTML=`<div class="wel"><h1>Welcome!</h1><p class="muted">Let’s set up your notebook.</p><label for="wn">Your name</label><input id="wn" placeholder="What should we call you?" autocomplete="given-name" onkeydown="if(event.key=='Enter')next()"><button class="btn pri" onclick="next()">Continue</button></div>`;
+}
+function next(){const n=$('#wn').value.trim();if(!n)return toast('Please enter your name');wname=n;if(cloud){start(1);S.user.email=sess.user.email;save();render();return}render()}
+function welcome2(){$('#root').innerHTML=`<div class="wel"><h1>Hi, ${esc(wname)}!</h1><p class="muted">Two more details, both optional. You can skip them.</p><label for="wd">Date of birth <small>(optional)</small></label><input id="wd" type="date"><label for="we">Email <small>(optional)</small></label><input id="we" type="email" placeholder="you@example.com"><button class="btn pri" onclick="start()">Start my notebook</button><button class="btn" style="margin-top:8px" onclick="start(1)">Skip</button><button class="btn" style="margin-top:8px;border:0" onclick="wname=null;render()">← Back</button></div>`}
+function start(s){
+ const n=wname;
+ S.user={name:n,dob:s?'':$('#wd').value,email:s?'':$('#we').value.trim()};wname=null;save();render();toast('Welcome, '+n+'!');
+}
+/* notes */
+function notesV(){
+ if(!S.notes.length)return `<div class="empty"><button class="bigplus" onclick="newNote()" aria-label="Create a note"><span>+</span></button><p>Tap + to start your first note</p></div>`;
+ return `<h1 class="hi">Hi, ${esc(S.user.name)}</h1><div class="grid"><button class="card add" onclick="newNote()" aria-label="Create a note">+</button>${S.notes.map(n=>{const p=P[n.p];return `<div class="card" role="button" tabindex="0" onclick="openNote('${n.id}')" onkeydown="if(event.key=='Enter')openNote('${n.id}')" style="background:${paper(n)};color:${ink(n)}"><b>${esc(n.title||'Untitled')}</b><p>${esc(n.text)}</p><button class="del" aria-label="Delete note" onclick="event.stopPropagation();delNote('${n.id}')">×</button></div>`}).join('')}</div>`;
+}
+function newNote(){const n={id:uid(),title:'',text:'',size:'medium',line:'ruled',p:0,font:0,bg:''};S.notes.unshift(n);editing=n.id;save();render()}
+function openNote(id){editing=id;render()}
+function delNote(id){S.notes=S.notes.filter(n=>n.id!=id);editing=null;save();render();toast('Note deleted')}
+const cur=()=>S.notes.find(n=>n.id==editing);
+const lum=h=>{const v=parseInt(h.slice(1),16);return(.299*(v>>16)+.587*((v>>8)&255)+.114*(v&255))/255};
+const paper=n=>n.pc||P[n.p||0].c;
+const ink=n=>n.ic||(lum(paper(n))<.45?'#eeeeea':'#1f1f1c');
+function setC(k,v,re){const n=cur();n[k]=v;save();if(re)return render();const pg=$('#pg');if(!pg)return;pg.style.backgroundColor=paper(n);pg.style.color=ink(n);pg.style.setProperty('--ln',ink(n)+'44');if(n.bg)$('#nx').style.backgroundColor=paper(n)+'bb'}
+function upd(o){Object.assign(cur(),o);save();render()}
+function editor(){
+ const n=cur();if(!n){editing=null;return render()}
+ const chips=(obj,key,lab)=>Object.keys(obj).map(k=>`<button class="chip ${n[key]==k?'on':''}" onclick="upd({${key}:'${k}'})">${lab(obj[k])}</button>`).join('');
+ $('#root').innerHTML=`<div class="ed"><aside class="side"><button class="btn" onclick="editing=null;render()">← Done</button>
+ <h3>Page style</h3><div class="chips">${chips(SZ,'size',v=>v[0])}</div>
+ <h3>Line style</h3><div class="chips">${chips(LNS,'line',v=>v[0])}</div>
+ <h3>Page colour</h3><div class="chips"><input type="color" class="cp" aria-label="Pick any page colour" title="Pick any colour" value="${paper(n)}" oninput="setC('pc',this.value)">${P.map(p=>`<button class="sw ${paper(n)==p.c?'on':''}" title="${p.n}" aria-label="${p.n}" style="background:${p.c}" onclick="setC('pc','${p.c}',1)"></button>`).join('')}</div>
+ <h3>Letter colour</h3><div class="chips"><input type="color" class="cp" aria-label="Pick any letter colour" title="Pick any colour" value="${ink(n)}" oninput="setC('ic',this.value)">${['#1f1f1c','#eeeeea','#c0392b','#1f5fbf','#2f7d4f','#7d3fb0'].map(c=>`<button class="sw ${ink(n)==c?'on':''}" aria-label="Letter colour ${c}" style="background:${c}" onclick="setC('ic','${c}',1)"></button>`).join('')}</div>
+ <h3>Font</h3><div class="chips">${FO.map((f,i)=>`<button class="chip ${n.font==i?'on':''}" style="font-family:${f[1]}" onclick="upd({font:${i}})">${f[0]}</button>`).join('')}</div>
+ <h3>Background image</h3><input class="f" id="bgu" placeholder="Paste image URL"><div class="row"><button onclick="setBg()">Use URL</button><label class="btn">Upload<input type="file" accept="image/*" hidden onchange="upBg(this)"></label><button onclick="upd({bg:''})">Clear</button></div>
+ <button class="btn danger" style="margin-top:18px" onclick="delNote('${n.id}')">Delete note</button></aside>
+ <section class="stage"><div class="page" id="pg"><input class="ttl" id="nt" placeholder="Title" aria-label="Note title"><textarea class="txt" id="nx" placeholder="Start writing…" aria-label="Note text"></textarea></div></section></div>`;
+ const [,w,h]=SZ[n.size],f=FO[n.font],pg=$('#pg'),t=$('#nt'),x=$('#nx');
+ pg.style.cssText=`width:${w}px;height:${h}px;background-color:${paper(n)};color:${ink(n)};--ln:${ink(n)}44`;
+ if(n.bg)pg.style.backgroundImage=`url("${n.bg}")`;
+ x.style.backgroundImage=LNS[n.line][1];if(n.bg)x.style.backgroundColor=paper(n)+'bb';
+ x.style.fontFamily=t.style.fontFamily=f[1];x.style.fontSize=f[2]+'px';
+ t.value=n.title;x.value=n.text;
+ t.oninput=()=>{n.title=t.value;save()};x.oninput=()=>{n.text=x.value;save()};
+}
+function setBg(){const v=$('#bgu').value.trim();if(!/^https?:\/\//i.test(v))return toast('Paste a link starting with https://');const u=v.replace(/["()\s]/g,c=>encodeURIComponent(c).replace('(','%28').replace(')','%29')),im=new Image();im.onload=()=>upd({bg:u});im.onerror=()=>toast('This link could not be loaded. Use a direct image link, or Upload.');im.src=u}
+function upBg(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);upd({bg:c.toDataURL('image/jpeg',.7)})};im.src=r.result};r.readAsDataURL(f)}
+/* tasks */
+function tasksV(){
+ const y=cal.getFullYear(),m=cal.getMonth(),first=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),td=dk(new Date());
+ let cells='SMTWTFS'.split('').map(d=>`<i>${d}</i>`).join('')+'<span></span>'.repeat(first);
+ for(let d=1;d<=nd;d++){const k=dk(new Date(y,m,d));cells+=`<button class="${k==sel?'sel':''} ${k==td?'today':''} ${(S.tasks[k]||[]).length?'has':''}" onclick="pick('${k}')">${d}</button>`}
+ const list=(S.tasks[sel]||[]).slice().sort((a,b)=>(a.time||'99')<(b.time||'99')?-1:1);
+ return `<div class="tw"><div class="cal"><div class="ch"><button aria-label="Previous month" onclick="mon(-1)">‹</button>${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})}<button aria-label="Next month" onclick="mon(1)">›</button></div><div class="cg">${cells}</div></div>
+ <div><h2>${new Date(sel+'T00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
+ <div class="add"><input id="tt" placeholder="Add a task" aria-label="Task" onkeydown="if(event.key=='Enter')addT()"><input id="tm" type="time" aria-label="Time (optional)"><button class="btn pri" onclick="addT()">Add</button></div>
+ <ul class="tl">${list.length?list.map(t=>{const o=opened[t.id];return `<li class="task ${t.done?'done':''}"><button class="tick" aria-label="Mark done" onclick="tog('${t.id}')">${t.done?'✓':''}</button><div class="tb"><div class="tt">${esc(t.t)}${t.time?`<small>${t.time}</small>`:''}</div>${o?`<textarea placeholder="Add details…" oninput="sn('${t.id}',this.value)">${esc(t.note||'')}</textarea>`:t.note?`<p class="np">${esc(t.note)}</p>`:''}</div><button class="pl" aria-label="Details" onclick="opn('${t.id}')">${o?'−':'+'}</button><button class="x" aria-label="Delete task" onclick="delT('${t.id}')">×</button></li>`}).join(''):'<li class="muted">No tasks for this day yet. Add one above.</li>'}</ul>
+ <div class="sumc"><h3>Summary for this day</h3>${sumHTML('day')}</div></div></div>`;
+}
+const pick=k=>{sel=k;render()};
+function mon(d){cal=new Date(cal.getFullYear(),cal.getMonth()+d,1);render()}
+function addT(){const t=$('#tt').value.trim();if(!t)return toast('Type a task first');(S.tasks[sel]=S.tasks[sel]||[]).push({id:uid(),t,time:$('#tm').value,done:false,note:''});save();render()}
+const find=id=>(S.tasks[sel]||[]).find(t=>t.id==id);
+function tog(id){const t=find(id);t.done=!t.done;save();render()}
+function opn(id){opened[id]=!opened[id];render()}
+function sn(id,v){find(id).note=v;save()}
+function delT(id){S.tasks[sel]=S.tasks[sel].filter(t=>t.id!=id);save();render()}
+/* summary */
+function dates(r){const d=new Date(sel+'T00:00'),a=[];if(r=='day')return[sel];if(r=='year'){for(let m=0;m<12;m++){const n=new Date(d.getFullYear(),m+1,0).getDate();for(let i=1;i<=n;i++)a.push(dk(new Date(d.getFullYear(),m,i)))}return a}if(r=='week'){const s=new Date(d);s.setDate(d.getDate()-((d.getDay()+6)%7));for(let i=0;i<7;i++){const x=new Date(s);x.setDate(s.getDate()+i);a.push(dk(x))}}else{const n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();for(let i=1;i<=n;i++)a.push(dk(new Date(d.getFullYear(),d.getMonth(),i)))}return a}
+function mchips(a){const m={};a.forEach(x=>{const k=+x.k.slice(5,7)-1;(m[k]=m[k]||[0,0])[x.d?0:1]++});return Object.keys(m).map(k=>{const [d,n]=m[k],c=!n?'g':!d?'r':'';return `<span class="dy ${c}">${new Date(2000,k,1).toLocaleDateString(undefined,{month:'short'})} ${d}/${d+n}</span>`})}
+function sumHTML(r){return r=='day'?sumOld(r):sumG(r)}
+function sumG(r){
+ const g={};let tot=0,dn=0;
+ dates(r).forEach(k=>(S.tasks[k]||[]).forEach(t=>{const key=t.t.trim().toLowerCase();(g[key]=g[key]||{n:t.t.trim(),a:[]}).a.push({k,d:t.done,note:t.note});tot++;if(t.done)dn++}));
+ if(!tot)return '<p class="muted">No tasks in this period.</p>';
+ const pc=Math.round(dn/tot*100);
+ const rows=Object.values(g).sort((a,b)=>b.a.length-a.a.length).map(o=>{const d=o.a.filter(x=>x.d).length,m=o.a.length-d;
+  return `<div class="gp"><div class="gh"><b class="${!m?'g':!d?'r':''}">${esc(o.n)}</b> <span class="cnt">(${o.a.length})</span> <span class="muted">done ${d} ${d==1?'time':'times'}${m?`, missed ${m}`:''}</span></div><div class="dc">${(r=='year'?mchips(o.a):o.a.map(x=>`<span class="dy ${x.d?'g':'r'}" title="${esc(x.note||'')}">${fmt(x.k)} ${x.d?'✓':'✗'}</span>`)).join('')}</div></div>`}).join('');
+ return `<div><b>${dn}</b> done, <b>${tot-dn}</b> not done (${pc}%)</div><div class="bar"><div style="width:${pc}%"></div></div>${rows}`;
+}
+function sumOld(r){
+ let tot=0,dn=0,body='';
+ dates(r).forEach(k=>{const l=(S.tasks[k]||[]).slice().sort((a,b)=>b.done-a.done);if(!l.length)return;const d=l.filter(t=>t.done).length;tot+=l.length;dn+=d;
+  body+=`<div class="sd"><h4>${fmt(k)}<span>${d} of ${l.length} done</span></h4>${l.map(t=>`<p><span class="mk ${t.done?'y':''}">${t.done?'✓':''}</span>${esc(t.t)}${t.note?` <span class="muted">· ${esc(t.note)}</span>`:''}</p>`).join('')}</div>`});
+ if(!tot)return '<p class="muted">No tasks in this period.</p>';
+ const pc=Math.round(dn/tot*100);
+ return `<div><b>${dn}</b> done, <b>${tot-dn}</b> not done (${pc}%)</div><div class="bar"><div style="width:${pc}%"></div></div>${body}`;
+}
+function summaryV(){
+ const lab={day:'1 day',week:'1 week',month:'1 month',year:'1 year'};
+ return `<h1 class="hi">Summary</h1><div class="seg">${Object.keys(lab).map(k=>`<button class="chip ${range==k?'on':''}" onclick="range='${k}';render()">${lab[k]}</button>`).join('')}<label class="muted" for="sd">around</label><input id="sd" type="date" class="chip" value="${sel}" onchange="if(this.value){sel=this.value;cal=new Date(sel+'T00:00');render()}"></div><div class="sumc">${sumHTML(range)}</div>`;
+}
+/* settings */
+function applyUI(){const r=document.documentElement.style,u=S.ui||{};[['--bg',u.bg],['--card',u.card],['--ink',u.ink]].forEach(([k,v])=>v?r.setProperty(k,v):r.removeProperty(k));if(u.ink){r.setProperty('--line',u.ink+'33');r.setProperty('--mute',u.ink+'99')}else{r.removeProperty('--line');r.removeProperty('--mute')}}
+const cv=k=>(S.ui&&S.ui[k])||getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();
+function setUI(k,v){S.ui=S.ui||{};S.ui[k]=v;save();applyUI()}
+function openSet(){
+ const m=$('#modal');m.style.display='flex';
+ m.innerHTML=`<div class="set" role="dialog" aria-label="Settings"><h2>Settings</h2><button class="btn" style="display:flex;justify-content:space-between;text-align:left" onclick="openProfile()"><span>Profile</span><span class="muted">${esc(S.user.name)} ›</span></button>
+ <label>Colour</label><div class="row" style="margin:0"><button class="chip ${S.theme=='light'?'on':''}" onclick="S.theme='light';S.ui={};save();render();openSet()">Default (light)</button><button class="chip ${S.theme=='black'?'on':''}" onclick="S.theme='black';S.ui={};save();render();openSet()">Black</button></div>
+ <label>Your own colours</label><div class="row" style="margin:0;align-items:center"><span>Background</span><input type="color" class="cp" aria-label="Background colour" value="${cv('bg')}" oninput="setUI('bg',this.value)"><span>Cards</span><input type="color" class="cp" aria-label="Card colour" value="${cv('card')}" oninput="setUI('card',this.value)"><span>Text</span><input type="color" class="cp" aria-label="Text colour" value="${cv('ink')}" oninput="setUI('ink',this.value)"><button class="chip" onclick="S.ui={};save();render();openSet()">Reset</button></div>
+ <details><summary>About this page</summary><p class="muted">My Bookish Planner is a simple place for notes and daily tasks. ${cloud?'Your data is saved to your account, so it syncs between your devices.':'Everything is saved on this device only.'}</p></details>
+ <button class="btn danger" id="lo" onclick="logout()">Log out</button><button class="btn" onclick="closeSet()">Close</button></div>`;
+}
+function openProfile(){
+ $('#modal').innerHTML=`<div class="set" role="dialog" aria-label="Profile"><h2>Profile</h2><label for="pn">Name</label><input id="pn" value="${esc(S.user.name)}"><label for="pd">Date of birth <small class="muted">(optional)</small></label><input id="pd" type="date" value="${esc(S.user.dob||'')}"><label for="pe">Email <small class="muted">(optional)</small></label><input id="pe" type="email" placeholder="Not added" value="${esc(S.user.email||'')}"><button class="btn pri" onclick="saveProfile()">Save</button><button class="btn" onclick="openSet()">← Back</button></div>`;
+}
+function saveProfile(){const n=$('#pn').value.trim();if(!n)return toast('Name can’t be empty');S.user.name=n;S.user.dob=$('#pd').value;S.user.email=$('#pe').value.trim();save();render();openSet();toast('Profile saved')}
+const closeSet=()=>$('#modal').style.display='none';
+$('#modal').onclick=e=>{if(e.target.id=='modal')closeSet()};
+function logout(){if(cloud){closeSet();sb.auth.signOut();return}const b=$('#lo');if(b.dataset.s!='1'){b.dataset.s='1';b.textContent='Tap again: this clears all notes and tasks';return}S={user:null,theme:S.theme,notes:[],tasks:{}};save();closeSet();editing=null;view='notes';render()}
+/* ---- cloud: login + sync ---- */
+function cloudSave(){clearTimeout(stimer);stimer=setTimeout(async()=>{const {error}=await sb.from('app_data').upsert({user_id:sess.user.id,data:S,updated_at:new Date().toISOString()});if(error)toast('Could not sync: '+error.message)},800)}
+async function loadCloud(){loading=true;render();const {data,error}=await sb.from('app_data').select('data').eq('user_id',sess.user.id).maybeSingle();if(error)toast('Could not load: '+error.message);S=Object.assign({user:null,theme:'light',notes:[],tasks:{},ui:{}},data&&data.data?data.data:{});loading=false;view='notes';editing=null;render()}
+function authPage(){const up=authMode=='up';$('#root').innerHTML=`<div class="wel"><h1>${up?'Create account':'Welcome back'}</h1><p class="muted">${up?'Sign up to keep your planner on every device.':'Log in to open your planner.'}</p><label for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label for="ap">Password <small>(6+ characters)</small></label><input id="ap" type="password" autocomplete="${up?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doAuth()"><button class="btn pri" onclick="doAuth()">${up?'Sign up':'Log in'}</button><button class="btn" style="margin-top:8px;border:0" onclick="authMode='${up?'in':'up'}';render()">${up?'I already have an account':'Create a new account'}</button></div>`}
+async function doAuth(){const email=$('#ae').value.trim(),password=$('#ap').value;if(!email||password.length<6)return toast('Enter your email and a password of 6+ characters');const up=authMode=='up';const {data,error}=up?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}}):await sb.auth.signInWithPassword({email,password});if(error)return toast(error.message);if(up&&!data.session){authMode='in';render();toast('Check your email to confirm, then log in')}}
+if(cloud)sb.auth.onAuthStateChange((ev,ns)=>{const same=sess&&ns&&sess.user.id==ns.user.id;sess=ns;if(!ns){S={user:null,theme:S.theme,notes:[],tasks:{},ui:{}};render()}else if(!same)setTimeout(loadCloud,0)});
+render();
+</script>
+</body>
+</html>
