@@ -109,6 +109,7 @@ ul.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;z-index:30;display:none}
 @media(max-width:720px){.tw{grid-template-columns:1fr}.side{width:100%}.brand{font-size:22px}.tab{padding:6px 9px}}
 @media(prefers-reduced-motion:no-preference){.card,.tick{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+input::-ms-reveal,input::-ms-clear{display:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <link rel="manifest" href="manifest.json">
@@ -120,7 +121,7 @@ ul.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:
 <script>
 const $=s=>document.querySelector(s);
 /* ====== PASTE YOUR SUPABASE DETAILS HERE ====== */
-const SB_URL='https://fxjziidjsjjsuoatumvw.supabase.co',SB_KEY='sb_publishable_mmC_sboNyqWGsELsMP3oKg_Rjf9YZ8c';
+const SB_URL='https://fxjziidjsjjsuoatumvw.supabase.co',SB_KEY='YOUR_SUPABASE_ANON_KEY';
 /* =============================================== */
 const cloud=!SB_URL.startsWith('YOUR')&&!SB_KEY.startsWith('YOUR');
 const sb=cloud&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
@@ -254,7 +255,7 @@ function openSet(){
  <button class="btn danger" id="lo" onclick="logout()">Log out</button><button class="btn" onclick="closeSet()">Close</button></div>`;
 }
 function openProfile(){
- $('#modal').innerHTML=`<div class="set" role="dialog" aria-label="Profile"><h2>Profile</h2><label for="pn">Name</label><input id="pn" value="${esc(S.user.name)}"><label for="pd">Date of birth <small class="muted">(optional)</small></label><input id="pd" type="date" value="${esc(S.user.dob||'')}"><label for="pe">Email <small class="muted">(optional)</small></label><input id="pe" type="email" placeholder="Not added" value="${esc(S.user.email||'')}"><label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" style="width:auto" onchange="document.getElementById('ap').type=this.checked?'text':'password'"> Show password</label><button class="btn pri" onclick="saveProfile()">Save</button><button class="btn" onclick="openSet()">← Back</button></div>`;
+ $('#modal').innerHTML=`<div class="set" role="dialog" aria-label="Profile"><h2>Profile</h2><label for="pn">Name</label><input id="pn" value="${esc(S.user.name)}"><label for="pd">Date of birth <small class="muted">(optional)</small></label><input id="pd" type="date" value="${esc(S.user.dob||'')}"><label for="pe">Email <small class="muted">(optional)</small></label><input id="pe" type="email" placeholder="Not added" value="${esc(S.user.email||'')}"><button class="btn pri" onclick="saveProfile()">Save</button><button class="btn" onclick="openSet()">← Back</button></div>`;
 }
 function saveProfile(){const n=$('#pn').value.trim();if(!n)return toast('Name can’t be empty');S.user.name=n;S.user.dob=$('#pd').value;S.user.email=$('#pe').value.trim();save();render();openSet();toast('Profile saved')}
 const closeSet=()=>$('#modal').style.display='none';
@@ -274,7 +275,9 @@ async function loadCloud(){
   S=Object.assign(DEF(),data&&data.data?data.data:{});localStorage.setItem(lk(),JSON.stringify(S));
  }catch(e){toast('Offline: showing the copy saved on this device')}
  loading=false;view='notes';editing=null;render()}
-function authPage(){const up=authMode=='up';$('#root').innerHTML=`<div class="wel"><h1>${up?'Create account':'Welcome back'}</h1><p class="muted">${up?'Sign up to keep your planner on every device.':'Log in to open your planner.'}</p><label for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label for="ap">Password <small>(6+ characters)</small></label><input id="ap" type="password" autocomplete="${up?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doAuth()"><button class="btn pri" onclick="doAuth()">${up?'Sign up':'Log in'}</button><button class="btn" style="margin-top:8px;border:0" onclick="authMode='${up?'in':'up'}';render()">${up?'I already have an account':'Create a new account'}</button></div>`}
+const EYE=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,EYEOFF=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+function togglePw(){const i=$('#ap'),b=$('#eye'),show=i.type=='password';i.type=show?'text':'password';b.innerHTML=show?EYEOFF:EYE;b.setAttribute('aria-label',show?'Hide password':'Show password')}
+function authPage(){const up=authMode=='up';$('#root').innerHTML=`<div class="wel"><h1>${up?'Create account':'Welcome back'}</h1><p class="muted">${up?'Sign up to keep your planner on every device.':'Log in to open your planner.'}</p><label for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label for="ap">Password <small>(6+ characters)</small></label><div style="position:relative"><input id="ap" type="password" style="padding-right:46px" autocomplete="${up?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doAuth()"><button type="button" id="eye" aria-label="Show password" onclick="togglePw()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;color:var(--mute);display:flex;cursor:pointer">${EYE}</button></div><button class="btn pri" onclick="doAuth()">${up?'Sign up':'Log in'}</button><button class="btn" style="margin-top:8px;border:0" onclick="authMode='${up?'in':'up'}';render()">${up?'I already have an account':'Create a new account'}</button></div>`}
 async function doAuth(){if(!sb)return toast('Connect to the internet once to log in');const email=$('#ae').value.trim(),password=$('#ap').value;if(!email||password.length<6)return toast('Enter your email and a password of 6+ characters');const up=authMode=='up';const {data,error}=up?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}}):await sb.auth.signInWithPassword({email,password});if(error)return toast(error.message);if(up&&!data.session){authMode='in';render();toast('Check your email to confirm, then log in')}}
 if(cloud&&sb)sb.auth.onAuthStateChange((ev,ns)=>{if(!ns){if(sess&&sess.offline)return;sess=null;S=Object.assign(DEF(),{theme:S.theme});render();return}const same=sess&&!sess.offline&&sess.user.id==ns.user.id;sess=ns;if(!same)setTimeout(loadCloud,0)});
 /* ---- offline + install ---- */
