@@ -110,6 +110,14 @@ ul.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:
 @media(max-width:720px){.tw{grid-template-columns:1fr}.side{width:100%}.brand{font-size:22px}.tab{padding:6px 9px}}
 @media(prefers-reduced-motion:no-preference){.card,.tick{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
 input::-ms-reveal,input::-ms-clear{display:none}
+@keyframes pop{50%{transform:scale(1.3)}}
+@media(prefers-reduced-motion:no-preference){.done .tick{animation:pop .25s}}
+.task.pri-h{border-left:4px solid #c0392b}.task.pri-m{border-left:4px solid #d9a21b}.task.pri-l{border-left:4px solid #2f7d4f}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-left:6px;color:var(--mute)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin:10px 0}.bars div{flex:1;background:var(--ok);border-radius:2px 2px 0 0}
+.heat{display:grid;grid-template-columns:34px repeat(31,1fr);gap:2px;font-size:10px;margin:10px 0;align-items:center}.hc{aspect-ratio:1;border-radius:2px;background:var(--line)}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+@media print{body *{visibility:hidden}#pg,#pg *{visibility:visible}#pg{position:fixed;left:0;top:0;box-shadow:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <link rel="manifest" href="manifest.json">
@@ -121,7 +129,7 @@ input::-ms-reveal,input::-ms-clear{display:none}
 <script>
 const $=s=>document.querySelector(s);
 /* ====== PASTE YOUR SUPABASE DETAILS HERE ====== */
-const SB_URL='https://fxjziidjsjjsuoatumvw.supabase.co',SB_KEY='sb_publishable_mmC_sboNyqWGsELsMP3oKg_Rjf9YZ8c';
+const SB_URL='https://fxjziidjsjjsuoatumvw.supabase.co',SB_KEY='YOUR_SUPABASE_ANON_KEY';
 /* =============================================== */
 const cloud=!SB_URL.startsWith('YOUR')&&!SB_KEY.startsWith('YOUR');
 const sb=cloud&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
@@ -134,19 +142,20 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmt=k=>new Date(k+'T00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 const uid=()=>Math.random().toString(36).slice(2,9);
-let view='notes',sel=dk(new Date()),cal=new Date(),range='day',editing=null,opened={},tm;
+let view='today',sel=dk(new Date()),cal=new Date(),range='day',editing=null,opened={},tm;
 const SZ={small:['Small',260,300],medium:['Medium',380,420],long:['Long',320,640],large:['Large',600,480],notebook:['Notebook',700,720]};
 const LNS={ruled:['Ruled','repeating-linear-gradient(transparent 0 31px,var(--ln) 31px 32px)'],unruled:['Unruled','none'],boxes:['Boxes','repeating-linear-gradient(transparent 0 31px,var(--ln) 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,var(--ln) 31px 32px)'],double:['Double line','repeating-linear-gradient(transparent 0 26px,var(--ln) 26px 27px,transparent 27px 31px,var(--ln) 31px 32px)']};
 const P=[{n:'Cream',c:'#fbf7ea',i:'#1f1f1c',l:'#0003'},{n:'White',c:'#ffffff',i:'#1f1f1c',l:'#0003'},{n:'Blush',c:'#fde8e4',i:'#1f1f1c',l:'#0003'},{n:'Mint',c:'#e3f3e6',i:'#1f1f1c',l:'#0003'},{n:'Sky',c:'#e2eef9',i:'#1f1f1c',l:'#0003'},{n:'Black',c:'#191919',i:'#eeeeea',l:'#fff3'}];
 const FO=[['Handwriting',"'Caveat',cursive",24],['Serif',"'Lora',serif",18],['Clean',"'Nunito',sans-serif",18],['Typewriter',"'Courier New',monospace",17]];
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tm);tm=setTimeout(()=>t.style.display='none',2600)}
+function toast(m,fn){const t=$('#toast');t.textContent=m;t.style.display='block';t.style.cursor=fn?'pointer':'default';t.onclick=fn?()=>{fn();t.style.display='none'}:null;clearTimeout(tm);tm=setTimeout(()=>t.style.display='none',fn?6000:2600)}
 function render(){
  document.documentElement.dataset.theme=S.theme;applyUI();
+ if(cloud&&recov)return resetPage();
  if(cloud&&!sess)return authPage();
  if(cloud&&loading)return $('#root').innerHTML='<p class="muted" style="padding:40px;text-align:center">Loading your planner…</p>';
  if(!S.user)return welcome();
  if(editing)return editor();
- $('#root').innerHTML=`<header class="top"><div class="brand">My Bookish Planner</div><nav>${['notes','tasks','summary'].map(v=>`<button class="tab ${view==v?'on':''}" onclick="go('${v}')">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</nav><button class="gear" aria-label="Settings" onclick="openSet()">⚙</button></header><main>${view=='notes'?notesV():view=='tasks'?tasksV():summaryV()}</main>`;
+ $('#root').innerHTML=`<header class="top"><div class="brand">My Bookish Planner</div><nav>${['today','notes','tasks','summary'].map(v=>`<button class="tab ${view==v?'on':''}" onclick="go('${v}')">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</nav><button class="gear" aria-label="Settings" onclick="openSet()">⚙</button></header><main>${view=='today'?todayV():view=='notes'?notesV():view=='tasks'?tasksV():summaryV()}</main>`;
 }
 function go(v){view=v;editing=null;render()}
 /* welcome */
@@ -164,11 +173,13 @@ function start(s){
 /* notes */
 function notesV(){
  if(!S.notes.length)return `<div class="empty"><button class="bigplus" onclick="newNote()" aria-label="Create a note"><span>+</span></button><p>Tap + to start your first note</p></div>`;
- return `<h1 class="hi">Hi, ${esc(S.user.name)}</h1><div class="grid"><button class="card add" onclick="newNote()" aria-label="Create a note">+</button>${S.notes.map(n=>{const p=P[n.p];return `<div class="card" role="button" tabindex="0" onclick="openNote('${n.id}')" onkeydown="if(event.key=='Enter')openNote('${n.id}')" style="background:${paper(n)};color:${ink(n)}"><b>${esc(n.title||'Untitled')}</b><p>${esc(n.text)}</p><button class="del" aria-label="Delete note" onclick="event.stopPropagation();delNote('${n.id}')">×</button></div>`}).join('')}</div>`;
+ const cats=[...new Set(S.notes.map(n=>n.cat).filter(Boolean))],q=nq.toLowerCase();
+ const L=S.notes.filter(n=>(!ncat||n.cat==ncat)&&(!q||(n.title+' '+n.text).toLowerCase().includes(q))).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0));
+ return `<h1 class="hi">Notes</h1><div class="seg"><input id="nq" class="chip" placeholder="Search notes…" value="${esc(nq)}" oninput="nq=this.value;render();nqf()">${cats.map(c=>`<button class="chip ${ncat==c?'on':''}" data-c="${esc(c)}" onclick="setCat(this.dataset.c)">${esc(c)}</button>`).join('')}</div><div class="grid"><button class="card add" onclick="newNote()" aria-label="Create a note">+</button>${L.map(n=>`<div class="card" role="button" tabindex="0" onclick="openNote('${n.id}')" onkeydown="if(event.key=='Enter')openNote('${n.id}')" style="background:${paper(n)};color:${ink(n)}"><b>${esc(n.title||'Untitled')}</b>${n.cat?`<span class="tag" style="margin:0 0 4px">${esc(n.cat)}</span>`:''}<p>${esc(n.text)}</p><button class="del" style="right:34px" aria-label="Pin note" onclick="event.stopPropagation();pinN('${n.id}')">${n.pin?'★':'☆'}</button><button class="del" aria-label="Delete note" onclick="event.stopPropagation();delNote('${n.id}')">×</button></div>`).join('')}</div>`;
 }
 function newNote(){const n={id:uid(),title:'',text:'',size:'medium',line:'ruled',p:0,font:0,bg:''};S.notes.unshift(n);editing=n.id;save();render()}
 function openNote(id){editing=id;render()}
-function delNote(id){S.notes=S.notes.filter(n=>n.id!=id);editing=null;save();render();toast('Note deleted')}
+function delNote(id){const bak=JSON.stringify(S.notes);S.notes=S.notes.filter(n=>n.id!=id);editing=null;save();render();toast('Note deleted. Tap to undo',()=>{S.notes=JSON.parse(bak);save();render()})}
 const cur=()=>S.notes.find(n=>n.id==editing);
 const lum=h=>{const v=parseInt(h.slice(1),16);return(.299*(v>>16)+.587*((v>>8)&255)+.114*(v&255))/255};
 const paper=n=>n.pc||P[n.p||0].c;
@@ -179,6 +190,7 @@ function editor(){
  const n=cur();if(!n){editing=null;return render()}
  const chips=(obj,key,lab)=>Object.keys(obj).map(k=>`<button class="chip ${n[key]==k?'on':''}" onclick="upd({${key}:'${k}'})">${lab(obj[k])}</button>`).join('');
  $('#root').innerHTML=`<div class="ed"><aside class="side"><button class="btn" onclick="editing=null;render()">← Done</button>
+ <h3>Category</h3><input class="f" placeholder="e.g. Study" value="${esc(n.cat||'')}" oninput="cur().cat=this.value.trim();save()"><div class="row"><button onclick="pinN('${n.id}')">${n.pin?'★ Pinned':'☆ Pin'}</button><button onclick="window.print()">Print / PDF</button></div>
  <h3>Page style</h3><div class="chips">${chips(SZ,'size',v=>v[0])}</div>
  <h3>Line style</h3><div class="chips">${chips(LNS,'line',v=>v[0])}</div>
  <h3>Page colour</h3><div class="chips"><input type="color" class="cp" aria-label="Pick any page colour" title="Pick any colour" value="${paper(n)}" oninput="setC('pc',this.value)">${P.map(p=>`<button class="sw ${paper(n)==p.c?'on':''}" title="${p.n}" aria-label="${p.n}" style="background:${p.c}" onclick="setC('pc','${p.c}',1)"></button>`).join('')}</div>
@@ -206,17 +218,21 @@ function tasksV(){
  return `<div class="tw"><div class="cal"><div class="ch"><button aria-label="Previous month" onclick="mon(-1)">‹</button>${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})}<button aria-label="Next month" onclick="mon(1)">›</button></div><div class="cg">${cells}</div></div>
  <div><h2>${new Date(sel+'T00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
  <div class="add"><input id="tt" placeholder="Add a task" aria-label="Task" onkeydown="if(event.key=='Enter')addT()"><input id="tm" type="time" aria-label="Time (optional)"><button class="btn pri" onclick="addT()">Add</button></div>
- <ul class="tl">${list.length?list.map(t=>{const o=opened[t.id];return `<li class="task ${t.done?'done':''}"><button class="tick" aria-label="Mark done" onclick="tog('${t.id}')">${t.done?'✓':''}</button><div class="tb"><div class="tt">${esc(t.t)}${t.time?`<small>${t.time}</small>`:''}</div>${o?`<textarea placeholder="Add details…" oninput="sn('${t.id}',this.value)">${esc(t.note||'')}</textarea>`:t.note?`<p class="np">${esc(t.note)}</p>`:''}</div><button class="pl" aria-label="Details" onclick="opn('${t.id}')">${o?'−':'+'}</button><button class="x" aria-label="Delete task" onclick="delT('${t.id}')">×</button></li>`}).join(''):'<li class="muted">No tasks for this day yet. Add one above.</li>'}</ul>
+ <div class="add" style="margin-bottom:6px"><select id="rp" aria-label="Repeat" onchange="$('#dp').style.display=this.value=='custom'?'flex':'none'" style="padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit"><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Mon to Fri</option><option value="weekly">Every week, same day</option><option value="custom">Pick days</option></select><select id="pr" aria-label="Priority" style="padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit"><option value="">No priority</option><option value="h">High</option><option value="m">Medium</option><option value="l">Low</option></select><input id="tg" placeholder="Tag" aria-label="Tag" style="max-width:110px"><label class="muted" style="display:flex;align-items:center;gap:6px;white-space:nowrap">until <input id="ru" type="date" aria-label="Repeat until"></label></div>
+ <div id="dp" style="display:none;gap:10px;flex-wrap:wrap;margin-bottom:10px">${[['Mon',1],['Tue',2],['Wed',3],['Thu',4],['Fri',5],['Sat',6],['Sun',0]].map(d=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="dp" value="${d[1]}" style="width:auto"> ${d[0]}</label>`).join('')}</div>
+ <ul class="tl">${list.length?list.map(t=>{const o=opened[t.id];return `<li class="task ${t.done?'done':''} ${t.p?'pri-'+t.p:''}"><button class="tick" aria-label="Mark done" onclick="tog('${t.id}')">${t.done?'✓':''}</button><div class="tb">${editT==t.id?`<div class="add" style="margin:0"><input id="et" value="${esc(t.t)}" aria-label="Task name" onkeydown="if(event.key=='Enter')saveT('${t.id}')"><input id="etm" type="time" value="${t.time||''}" aria-label="Time"><button class="btn pri" onclick="saveT('${t.id}')">Save</button><button class="btn" onclick="editT=null;render()">Cancel</button></div><div class="add" style="margin:6px 0 0"><input id="ed" type="date" value="${sel}" aria-label="Date"><button class="chip" onclick="moveT('${t.id}',1)">Move</button><button class="chip" onclick="moveT('${t.id}',0)">Copy</button>${t.g?`<button class="chip danger" onclick="delSeries('${t.g}')">Delete all repeats</button>`:''}</div>`:`<div class="tt">${esc(t.t)}${t.time?`<small>${t.time}</small>`:''}${t.g?'<small>↻</small>':''}${t.tg?`<span class="tag">${esc(t.tg)}</span>`:''}</div>`}${o?`<textarea placeholder="Add details…" oninput="sn('${t.id}',this.value)">${esc(t.note||'')}</textarea><div>${(t.sub||[]).map((c,i)=>`<p style="margin:4px 0;display:flex;gap:8px;align-items:center"><button class="tick" style="width:20px;height:20px;font-size:14px" onclick="togSub('${t.id}',${i})">${c.d?'✓':''}</button>${esc(c.x)}</p>`).join('')}<input id="sb${t.id}" placeholder="Add a checklist item" onkeydown="if(event.key=='Enter')addSub('${t.id}')" style="margin-top:6px;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)"></div>`:t.note?`<p class="np">${esc(t.note)}</p>`:''}</div><button class="pl" aria-label="Details" onclick="opn('${t.id}')">${o?'−':'+'}</button><button class="x" aria-label="Edit task" onclick="editT='${t.id}';render()">✎</button><button class="x" aria-label="Delete task" onclick="delT('${t.id}')">×</button></li>`}).join(''):'<li class="muted">No tasks for this day yet. Add one above.</li>'}</ul>
  <div class="sumc"><h3>Summary for this day</h3>${sumHTML('day')}</div></div></div>`;
 }
 const pick=k=>{sel=k;render()};
 function mon(d){cal=new Date(cal.getFullYear(),cal.getMonth()+d,1);render()}
-function addT(){const t=$('#tt').value.trim();if(!t)return toast('Type a task first');(S.tasks[sel]=S.tasks[sel]||[]).push({id:uid(),t,time:$('#tm').value,done:false,note:''});save();render()}
+function addT(){const t=$('#tt').value.trim();if(!t)return toast('Type a task first');const tm=$('#tm').value,rp=$('#rp').value,g=uid();let c=0;const mk=k=>{(S.tasks[k]=S.tasks[k]||[]).push({id:uid(),t,time:tm,done:false,note:'',p:$('#pr').value,tg:$('#tg').value.trim(),g:rp=='none'?'':g});c++};
+ if(rp=='none')mk(sel);else{const days=rp=='custom'?[...document.querySelectorAll('.dp:checked')].map(x=>+x.value):[];if(rp=='custom'&&!days.length)return toast('Pick at least one day');const u=$('#ru').value,d=new Date(sel+'T00:00'),end=u?new Date(u+'T00:00'):new Date(d.getTime()+27*864e5);for(let x=new Date(d),n=0;x<=end&&n<400;x.setDate(x.getDate()+1),n++){const w=x.getDay();if(rp=='daily'||(rp=='weekdays'&&w>0&&w<6)||(rp=='weekly'&&w==d.getDay())||(rp=='custom'&&days.includes(w)))mk(dk(x))}toast('Added '+c+' task'+(c==1?'':'s')+(u?'':' (next 4 weeks)'))}
+ save();render()}
 const find=id=>(S.tasks[sel]||[]).find(t=>t.id==id);
 function tog(id){const t=find(id);t.done=!t.done;save();render()}
 function opn(id){opened[id]=!opened[id];render()}
 function sn(id,v){find(id).note=v;save()}
-function delT(id){S.tasks[sel]=S.tasks[sel].filter(t=>t.id!=id);save();render()}
+function delT(id){const bak=JSON.stringify(S.tasks);S.tasks[sel]=S.tasks[sel].filter(t=>t.id!=id);save();render();toast('Task deleted. Tap to undo',()=>{S.tasks=JSON.parse(bak);save();render()})}
 /* summary */
 function dates(r){const d=new Date(sel+'T00:00'),a=[];if(r=='day')return[sel];if(r=='year'){for(let m=0;m<12;m++){const n=new Date(d.getFullYear(),m+1,0).getDate();for(let i=1;i<=n;i++)a.push(dk(new Date(d.getFullYear(),m,i)))}return a}if(r=='week'){const s=new Date(d);s.setDate(d.getDate()-((d.getDay()+6)%7));for(let i=0;i<7;i++){const x=new Date(s);x.setDate(s.getDate()+i);a.push(dk(x))}}else{const n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();for(let i=1;i<=n;i++)a.push(dk(new Date(d.getFullYear(),d.getMonth(),i)))}return a}
 function mchips(a){const m={};a.forEach(x=>{const k=+x.k.slice(5,7)-1;(m[k]=m[k]||[0,0])[x.d?0:1]++});return Object.keys(m).map(k=>{const [d,n]=m[k],c=!n?'g':!d?'r':'';return `<span class="dy ${c}">${new Date(2000,k,1).toLocaleDateString(undefined,{month:'short'})} ${d}/${d+n}</span>`})}
@@ -226,9 +242,9 @@ function sumG(r){
  dates(r).forEach(k=>(S.tasks[k]||[]).forEach(t=>{const key=t.t.trim().toLowerCase();(g[key]=g[key]||{n:t.t.trim(),a:[]}).a.push({k,d:t.done,note:t.note});tot++;if(t.done)dn++}));
  if(!tot)return '<p class="muted">No tasks in this period.</p>';
  const pc=Math.round(dn/tot*100);
- const rows=Object.values(g).sort((a,b)=>b.a.length-a.a.length).map(o=>{const d=o.a.filter(x=>x.d).length,m=o.a.length-d;
-  return `<div class="gp"><div class="gh"><b class="${!m?'g':!d?'r':''}">${esc(o.n)}</b> <span class="cnt">(${o.a.length})</span> <span class="muted">done ${d} ${d==1?'time':'times'}${m?`, missed ${m}`:''}</span></div><div class="dc">${(r=='year'?mchips(o.a):o.a.map(x=>`<span class="dy ${x.d?'g':'r'}" title="${esc(x.note||'')}">${fmt(x.k)} ${x.d?'✓':'✗'}</span>`)).join('')}</div></div>`}).join('');
- return `<div><b>${dn}</b> done, <b>${tot-dn}</b> not done (${pc}%)</div><div class="bar"><div style="width:${pc}%"></div></div>${rows}`;
+ const rows=Object.values(g).sort((a,b)=>b.a.length-a.a.length).map(o=>{const d=o.a.filter(x=>x.d).length,m=o.a.length-d,pa=o.a.filter(x=>x.k<=dk(new Date()));let cr=0;for(let i=pa.length-1;i>=0&&pa[i].d;i--)cr++;
+  return `<div class="gp"><div class="gh"><b class="${!m?'g':!d?'r':''}">${esc(o.n)}</b> <span class="cnt">(${o.a.length})</span> <span class="muted">done ${d} ${d==1?'time':'times'}${m?`, missed ${m}`:''}${cr>1?` · streak ${cr}`:''}</span></div><div class="dc">${(r=='year'?mchips(o.a):o.a.map(x=>`<span class="dy ${x.d?'g':'r'}" title="${esc(x.note||'')}">${fmt(x.k)} ${x.d?'✓':'✗'}</span>`)).join('')}</div></div>`}).join('');
+ return `<div><b>${dn}</b> done, <b>${tot-dn}</b> not done (${pc}%)</div><div class="bar"><div style="width:${pc}%"></div></div>${chartHTML(r)}${wdayHTML(r)}${rows}`;
 }
 function sumOld(r){
  let tot=0,dn=0,body='';
@@ -243,14 +259,19 @@ function summaryV(){
  return `<h1 class="hi">Summary</h1><div class="seg">${Object.keys(lab).map(k=>`<button class="chip ${range==k?'on':''}" onclick="range='${k}';render()">${lab[k]}</button>`).join('')}<label class="muted" for="sd">around</label><input id="sd" type="date" class="chip" value="${sel}" onchange="if(this.value){sel=this.value;cal=new Date(sel+'T00:00');render()}"></div><div class="sumc">${sumHTML(range)}</div>`;
 }
 /* settings */
-function applyUI(){const r=document.documentElement.style,u=S.ui||{};[['--bg',u.bg],['--card',u.card],['--ink',u.ink]].forEach(([k,v])=>v?r.setProperty(k,v):r.removeProperty(k));if(u.ink){r.setProperty('--line',u.ink+'33');r.setProperty('--mute',u.ink+'99')}else{r.removeProperty('--line');r.removeProperty('--mute')}}
+function applyUI(){const r=document.documentElement.style,u=S.ui||{},b=document.body.style;b.backgroundImage=u.img?'url("'+u.img+'")':'';b.backgroundSize='cover';b.backgroundAttachment='fixed';[['--bg',u.bg],['--card',u.card],['--ink',u.ink]].forEach(([k,v])=>v?r.setProperty(k,v):r.removeProperty(k));if(u.ink){r.setProperty('--line',u.ink+'33');r.setProperty('--mute',u.ink+'99')}else{r.removeProperty('--line');r.removeProperty('--mute')}}
 const cv=k=>(S.ui&&S.ui[k])||getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim();
 function setUI(k,v){S.ui=S.ui||{};S.ui[k]=v;save();applyUI()}
 function openSet(){
  const m=$('#modal');m.style.display='flex';
  m.innerHTML=`<div class="set" role="dialog" aria-label="Settings"><h2>Settings</h2><button class="btn" style="display:flex;justify-content:space-between;text-align:left" onclick="openProfile()"><span>Profile</span><span class="muted">${esc(S.user.name)} ›</span></button>
  <label>Colour</label><div class="row" style="margin:0"><button class="chip ${S.theme=='light'?'on':''}" onclick="S.theme='light';S.ui={};save();render();openSet()">Default (light)</button><button class="chip ${S.theme=='black'?'on':''}" onclick="S.theme='black';S.ui={};save();render();openSet()">Black</button></div>
+ <label>Themes</label><div class="row" style="margin:0"><button class="chip" onclick="setTheme('sepia')">Sepia</button><button class="chip" onclick="setTheme('ocean')">Ocean</button><button class="chip" onclick="setTheme('forest')">Forest</button><button class="chip" onclick="setTheme('rose')">Rose</button><label class="chip" style="cursor:pointer">App picture<input type="file" accept="image/*" hidden onchange="upApp(this)"></label></div>
  <label>Your own colours</label><div class="row" style="margin:0;align-items:center"><span>Background</span><input type="color" class="cp" aria-label="Background colour" value="${cv('bg')}" oninput="setUI('bg',this.value)"><span>Cards</span><input type="color" class="cp" aria-label="Card colour" value="${cv('card')}" oninput="setUI('card',this.value)"><span>Text</span><input type="color" class="cp" aria-label="Text colour" value="${cv('ink')}" oninput="setUI('ink',this.value)"><button class="chip" onclick="S.ui={};save();render();openSet()">Reset</button></div>
+ <label>App lock (this device)</label><div class="row" style="margin:0;align-items:center"><input id="npin" type="password" inputmode="numeric" placeholder="New PIN, 4+ digits" style="width:150px"><button class="chip" onclick="savePin()">Set</button><button class="chip" onclick="rmPin()">Remove</button></div>
+ <label>Backup</label><div class="row" style="margin:0"><button class="chip" onclick="exportData()">Export</button><label class="chip" style="cursor:pointer">Import<input type="file" accept="application/json,.json" hidden onchange="importData(this)"></label></div>
+ <label>Reminders</label><div class="row" style="margin:0;align-items:center"><button class="chip ${localStorage.getItem('nb_rem')=='1'?'on':''}" onclick="toggleRem()">${localStorage.getItem('nb_rem')=='1'?'On':'Off'}</button><small class="muted">Rings at a task’s time while the app is open</small></div>
+ ${cloud?'<button class="btn danger" id="dd" onclick="delData()">Delete my cloud data</button>':''}
  <details><summary>About this page</summary><p class="muted">My Bookish Planner is a simple place for notes and daily tasks. ${cloud?'Your data is saved to your account, so it syncs between your devices.':'Everything is saved on this device only.'}</p></details>
  <button class="btn danger" id="lo" onclick="logout()">Log out</button><button class="btn" onclick="closeSet()">Close</button></div>`;
 }
@@ -266,7 +287,7 @@ function cloudSave(){clearTimeout(stimer);if(!sb||sess.offline||!navigator.onLin
 async function loadCloud(){
  if(!sess.offline)localStorage.setItem('nb_last',JSON.stringify({id:sess.user.id,email:sess.user.email}));
  const raw=localStorage.getItem(lk()),dirty=localStorage.getItem(dkey());
- if(raw){try{S=Object.assign(DEF(),JSON.parse(raw));loading=false;view='notes';editing=null;render()}catch(e){}}else{loading=true;render()}
+ if(raw){try{S=Object.assign(DEF(),JSON.parse(raw));loading=false;view='today';editing=null;render()}catch(e){}}else{loading=true;render()}
  if(!sb||sess.offline||!navigator.onLine){if(!raw)S=DEF();loading=false;render();return}
  try{
   if(dirty&&raw){cloudSave();return}
@@ -274,12 +295,58 @@ async function loadCloud(){
   if(error)throw error;
   S=Object.assign(DEF(),data&&data.data?data.data:{});localStorage.setItem(lk(),JSON.stringify(S));
  }catch(e){toast('Offline: showing the copy saved on this device')}
- loading=false;view='notes';editing=null;render()}
+ loading=false;view='today';editing=null;render()}
 const EYE=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,EYEOFF=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 function togglePw(){const i=$('#ap'),b=$('#eye'),show=i.type=='password';i.type=show?'text':'password';b.innerHTML=show?EYEOFF:EYE;b.setAttribute('aria-label',show?'Hide password':'Show password')}
-function authPage(){const up=authMode=='up';$('#root').innerHTML=`<div class="wel"><h1>${up?'Create account':'Welcome back'}</h1><p class="muted">${up?'Sign up to keep your planner on every device.':'Log in to open your planner.'}</p><label for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label for="ap">Password <small>(6+ characters)</small></label><div style="position:relative"><input id="ap" type="password" style="padding-right:46px" autocomplete="${up?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doAuth()"><button type="button" id="eye" aria-label="Show password" onclick="togglePw()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;color:var(--mute);display:flex;cursor:pointer">${EYE}</button></div><button class="btn pri" onclick="doAuth()">${up?'Sign up':'Log in'}</button><button class="btn" style="margin-top:8px;border:0" onclick="authMode='${up?'in':'up'}';render()">${up?'I already have an account':'Create a new account'}</button></div>`}
+function authPage(){const up=authMode=='up';$('#root').innerHTML=`<div class="wel"><h1>${up?'Create account':'Welcome back'}</h1><p class="muted">${up?'Sign up to keep your planner on every device.':'Log in to open your planner.'}</p><label for="ae">Email</label><input id="ae" type="email" autocomplete="email"><label for="ap">Password <small>(6+ characters)</small></label><div style="position:relative"><input id="ap" type="password" style="padding-right:46px" autocomplete="${up?'new-password':'current-password'}" onkeydown="if(event.key=='Enter')doAuth()"><button type="button" id="eye" aria-label="Show password" onclick="togglePw()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;color:var(--mute);display:flex;cursor:pointer">${EYE}</button></div><button class="btn pri" onclick="doAuth()">${up?'Sign up':'Log in'}</button>${up?'':'<button type="button" class="btn" style="margin-top:8px;border:0" onclick="doReset()">Forgot password?</button>'}<button class="btn" style="margin-top:8px;border:0" onclick="authMode='${up?'in':'up'}';render()">${up?'I already have an account':'Create a new account'}</button></div>`}
 async function doAuth(){if(!sb)return toast('Connect to the internet once to log in');const email=$('#ae').value.trim(),password=$('#ap').value;if(!email||password.length<6)return toast('Enter your email and a password of 6+ characters');const up=authMode=='up';const {data,error}=up?await sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}}):await sb.auth.signInWithPassword({email,password});if(error)return toast(error.message);if(up&&!data.session){authMode='in';render();toast('Check your email to confirm, then log in')}}
-if(cloud&&sb)sb.auth.onAuthStateChange((ev,ns)=>{if(!ns){if(sess&&sess.offline)return;sess=null;S=Object.assign(DEF(),{theme:S.theme});render();return}const same=sess&&!sess.offline&&sess.user.id==ns.user.id;sess=ns;if(!same)setTimeout(loadCloud,0)});
+if(cloud&&sb)sb.auth.onAuthStateChange((ev,ns)=>{if(ev=='PASSWORD_RECOVERY'){recov=true;sess=ns;render();return}if(!ns){if(sess&&sess.offline)return;sess=null;S=Object.assign(DEF(),{theme:S.theme});render();return}if(recov)return;const same=sess&&!sess.offline&&sess.user.id==ns.user.id;sess=ns;if(!same)setTimeout(loadCloud,0)});
+/* ---- password reset, edit, backup, reminders ---- */
+let editT=null,recov=false;const fired={};
+async function doReset(){const e=$('#ae').value.trim();if(!e)return toast('Type your email first, then tap Forgot password');if(!sb)return toast('Connect to the internet first');const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0]});toast(error?error.message:'If that email has an account, a reset link is on its way')}
+function resetPage(){$('#root').innerHTML=`<div class="wel"><h1>New password</h1><p class="muted">Choose a new password for your planner.</p><label for="ap">New password <small>(6+ characters)</small></label><div style="position:relative"><input id="ap" type="password" style="padding-right:46px" autocomplete="new-password" onkeydown="if(event.key=='Enter')doNewPw()"><button type="button" id="eye" aria-label="Show password" onclick="togglePw()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;color:var(--mute);display:flex;cursor:pointer">${EYE}</button></div><button class="btn pri" onclick="doNewPw()">Save new password</button></div>`}
+async function doNewPw(){const p=$('#ap').value;if(p.length<6)return toast('Use 6 or more characters');const {error}=await sb.auth.updateUser({password:p});if(error)return toast(error.message);recov=false;toast('Password changed');setTimeout(loadCloud,0)}
+function saveT(id){const t=find(id),n=$('#et').value.trim();if(!n)return toast('Task name cannot be empty');t.t=n;t.time=$('#etm').value;editT=null;save();render()}
+function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='bookish-planner-backup-'+dk(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importData(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.notes)||typeof d.tasks!='object')throw 0;const u=S.user;S=Object.assign(DEF(),d);S.user=u||d.user;save();closeSet();render();toast('Backup imported')}catch(e){toast('That file is not a valid backup')}};r.readAsText(f)}
+function notify(a,b){toast(a+': '+b);try{if(Notification.permission=='granted'){if(navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(a,{body:b,icon:'icon-192.png'}));else new Notification(a,{body:b})}}catch(e){}}
+function remTick(){if(localStorage.getItem('nb_rem')!='1')return;const n=new Date(),k=dk(n),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');(S.tasks[k]||[]).forEach(t=>{if(t.time==hm&&!t.done&&!fired[t.id+k]){fired[t.id+k]=1;notify('Task reminder',t.t)}})}
+setInterval(remTick,20000);
+async function toggleRem(){if(localStorage.getItem('nb_rem')=='1'){localStorage.removeItem('nb_rem');toast('Reminders off')}else{if(!('Notification' in window))return toast('This browser does not support notifications');const p=await Notification.requestPermission();if(p!='granted')return toast('Allow notifications to get reminders');localStorage.setItem('nb_rem','1');toast('Reminders on')}openSet()}
+/* ---- batch 1 features ---- */
+let nq='',ncat='';
+const QUOTES=['Small steps, done daily, add up.','Start with what is in front of you.','A tidy plan makes a calm mind.','Progress beats perfect.','One tick at a time.','Do the next small thing well.','Rest is part of the plan too.'];
+const TH={sepia:{bg:'#f1e6d0',card:'#fbf3e2',ink:'#3b2f1e'},ocean:{bg:'#0f2230',card:'#16303f',ink:'#e6f1f7'},forest:{bg:'#e6efe4',card:'#f4faf2',ink:'#1f3a27'},rose:{bg:'#fbe9ee',card:'#fff5f7',ink:'#4a1f2b'}};
+function setTheme(k){S.theme='light';S.ui=Object.assign({},TH[k],S.ui&&S.ui.img?{img:S.ui.img}:{});save();render();openSet()}
+function shrink(f,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(f)}
+function upApp(i){if(i.files[0])shrink(i.files[0],u=>{S.ui=Object.assign({},S.ui,{img:u});save();render();openSet()})}
+function nqf(){const i=$('#nq');if(i){i.focus();const n=i.value.length;i.setSelectionRange(n,n)}}
+const setCat=c=>{ncat=ncat==c?'':c;render()};
+function pinN(id){const n=S.notes.find(x=>x.id==id);n.pin=!n.pin;save();render()}
+function togSub(id,i){const t=find(id);t.sub[i].d=!t.sub[i].d;save();render()}
+function addSub(id){const t=find(id),v=$('#sb'+id).value.trim();if(!v)return;(t.sub=t.sub||[]).push({x:v,d:false});save();render()}
+function moveT(id,mv){const t=find(id),to=$('#ed').value;if(!to)return;const c=Object.assign({},t,{id:uid(),done:false});if(mv)S.tasks[sel]=S.tasks[sel].filter(x=>x.id!=id);(S.tasks[to]=S.tasks[to]||[]).push(mv?t:c);editT=null;save();render();toast(mv?'Moved':'Copied')}
+function delSeries(g){const bak=JSON.stringify(S.tasks);Object.keys(S.tasks).forEach(k=>S.tasks[k]=S.tasks[k].filter(t=>t.g!=g));editT=null;save();render();toast('Deleted all repeats. Tap to undo',()=>{S.tasks=JSON.parse(bak);save();render()})}
+function togK(id,k){const t=(S.tasks[k]||[]).find(x=>x.id==id);if(t){t.done=!t.done;save();render()}}
+function streaks(){const ds=Object.keys(S.tasks).filter(k=>S.tasks[k].some(t=>t.done)).sort();let best=0,run=0,prev=null;ds.forEach(k=>{const d=new Date(k+'T00:00');run=prev&&Math.round((d-prev)/864e5)==1?run+1:1;prev=d;if(run>best)best=run});let cur=0;const x=new Date();x.setHours(0,0,0,0);if(!(S.tasks[dk(x)]||[]).some(q=>q.done))x.setDate(x.getDate()-1);while((S.tasks[dk(x)]||[]).some(q=>q.done)){cur++;x.setDate(x.getDate()-1)}return{cur,best}}
+function todayV(){const k=dk(new Date()),l=(S.tasks[k]||[]).slice().sort((a,b)=>(a.time||'99')<(b.time||'99')?-1:1),d=l.filter(t=>t.done).length,h=new Date().getHours(),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening',sr=streaks();
+ return `<h1 class="hi">${g}, ${esc(S.user.name)}</h1><p class="muted">${QUOTES[new Date().getDate()%QUOTES.length]}</p>
+ <div class="sumc"><h3>Today</h3><div><b>${d}</b> of ${l.length} done · streak <b>${sr.cur}</b> day${sr.cur==1?'':'s'} (best ${sr.best})</div><div class="bar"><div style="width:${l.length?d/l.length*100:0}%"></div></div>${l.map(t=>`<p style="display:flex;gap:10px;align-items:center;margin:6px 0"><button class="tick" aria-label="Mark done" onclick="togK('${t.id}','${k}')">${t.done?'✓':''}</button><span class="${t.done?'muted':''}" style="${t.done?'text-decoration:line-through':''}">${esc(t.t)}${t.time?` <small class="muted">${t.time}</small>`:''}</span></p>`).join('')||'<p class="muted">Nothing planned today. Add tasks in the Tasks tab.</p>'}</div>
+ <div class="seg" style="margin-top:16px"><input id="q" class="chip" style="min-width:240px" placeholder="Search tasks and notes…" oninput="doSearch(this.value)"></div><div id="qr"></div>`}
+function doSearch(v){v=v.trim().toLowerCase();const o=$('#qr');if(!v){o.innerHTML='';return}let h='';Object.keys(S.tasks).sort().reverse().forEach(k=>S.tasks[k].forEach(t=>{if((t.t+' '+(t.note||'')+' '+(t.tg||'')).toLowerCase().includes(v))h+=`<p><button class="chip" onclick="sel='${k}';cal=new Date('${k}T00:00');go('tasks')">${fmt(k)}</button> ${esc(t.t)}</p>`}));S.notes.forEach(n=>{if((n.title+' '+n.text).toLowerCase().includes(v))h+=`<p><button class="chip" onclick="openNote('${n.id}')">Note</button> ${esc(n.title||'Untitled')}</p>`});o.innerHTML=h||'<p class="muted">No matches.</p>'}
+function chartHTML(r){const ds=dates(r);if(r=='day')return'';
+ if(r=='year'){const y=+ds[0].slice(0,4);let h='<div class="heat">';for(let m=0;m<12;m++){h+=`<span>${new Date(2000,m,1).toLocaleDateString(undefined,{month:'short'})}</span>`;const n=new Date(y,m+1,0).getDate();for(let i=1;i<=31;i++){if(i>n){h+='<span></span>';continue}const k=dk(new Date(y,m,i)),l=S.tasks[k]||[],p=l.length?l.filter(t=>t.done).length/l.length:-1;h+=`<span class="hc" title="${fmt(k)}" style="${p<0?'':'background:var(--ok);opacity:'+(.25+.75*p)}"></span>`}}return h+'</div>'}
+ return '<div class="bars">'+ds.map(k=>{const l=S.tasks[k]||[],p=l.length?l.filter(t=>t.done).length/l.length:0;return `<div title="${fmt(k)}: ${l.filter(t=>t.done).length}/${l.length}" style="height:${Math.max(3,p*100)}%;opacity:${l.length?1:.25}"></div>`}).join('')+'</div>'}
+function wdayHTML(r){const a=[0,1,2,3,4,5,6].map(()=>[0,0]);dates(r).forEach(k=>{const w=new Date(k+'T00:00').getDay();(S.tasks[k]||[]).forEach(t=>{a[w][1]++;if(t.done)a[w][0]++})});const nm=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],v=a.map((x,i)=>[i,x[1]?x[0]/x[1]:null]).filter(x=>x[1]!==null);if(v.length<2)return'';v.sort((p,q)=>q[1]-p[1]);return `<p class="muted">Best day: ${nm[v[0][0]]} (${Math.round(v[0][1]*100)}%) · Weakest: ${nm[v[v.length-1][0]]} (${Math.round(v[v.length-1][1]*100)}%)</p>`}
+async function hashPin(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bp:'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function savePin(){const p=$('#npin').value;if(!/^\d{4,}$/.test(p))return toast('Use 4 or more digits');localStorage.setItem('nb_pin',await hashPin(p));$('#npin').value='';toast('PIN set on this device')}
+function rmPin(){localStorage.removeItem('nb_pin');toast('PIN removed')}
+function lockScreen(){if(!localStorage.getItem('nb_pin'))return;let l=$('#lock');if(!l){l=document.createElement('div');l.id='lock';document.body.appendChild(l)}l.innerHTML=`<h1 class="hi">Locked</h1><input id="lp" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" aria-label="PIN" style="padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;text-align:center" onkeydown="if(event.key=='Enter')unlock()"><button class="btn pri" onclick="unlock()">Unlock</button>${cloud?'<button class="btn" style="border:0" onclick="forgotPin()">Forgot PIN? Log out</button>':''}`;l.style.display='flex';setTimeout(()=>{const p=$('#lp');if(p)p.focus()},50)}
+async function unlock(){if(await hashPin($('#lp').value)==localStorage.getItem('nb_pin'))$('#lock').style.display='none';else toast('Wrong PIN')}
+function forgotPin(){localStorage.removeItem('nb_pin');localStorage.removeItem('nb_last');$('#lock').style.display='none';if(sb)sb.auth.signOut();toast('Log in again with your password')}
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>60000)lockScreen()});
+async function delData(){const b=$('#dd');if(b.dataset.s!='1'){b.dataset.s='1';b.textContent='Tap again: deletes your notes and tasks from your account';return}if(!sb||!sess||sess.offline)return toast('Connect to the internet and log in first');const {error}=await sb.from('app_data').delete().eq('user_id',sess.user.id);if(error)return toast(error.message);localStorage.removeItem(lk());localStorage.removeItem(dkey());localStorage.removeItem('nb_last');closeSet();S=DEF();sess=null;sb.auth.signOut();toast('Your cloud data was deleted')}
+lockScreen();
 /* ---- offline + install ---- */
 if(cloud&&!navigator.onLine){try{const l=JSON.parse(localStorage.getItem('nb_last')||'null');if(l){sess={user:l,offline:true};setTimeout(loadCloud,0)}}catch(e){}}
 addEventListener('online',async()=>{if(!cloud||!sb||!sess)return;if(sess.offline){const {data}=await sb.auth.getSession();if(data.session){sess=data.session;if(localStorage.getItem(dkey()))cloudSave();else loadCloud()}else{sess=null;render();toast('Back online. Log in again to sync.')}}else if(localStorage.getItem(dkey()))cloudSave()});
